@@ -69,3 +69,6 @@ arsip-data-lapangan/
 *.xlsx
 *.xls
 *.csv
+backups/
+**/backups/
+*.sql.gz
