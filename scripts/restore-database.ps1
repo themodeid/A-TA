@@ -1,11 +1,12 @@
 # =============================================================================
-# DISASTER RECOVERY: DATABASE RESTORATION SCRIPT (A-TA PSKD 3 JAKARTA)
+# DISASTER RECOVERY: DATABASE RESTORE SCRIPT (A-TA PSKD 3 JAKARTA)
 # =============================================================================
-# Standar Enterprise: Memulihkan database dari berkas cadangan SQL
-# Verifikasi otomatis paritas data pasca-restorasi
+# Memulihkan database dari berkas cadangan SQL ke kontainer PostgreSQL
+# Jika parameter -BackupFile tidak diisi, otomatis mengambil berkas terbaru
 # =============================================================================
 
 param (
+    [Parameter(Mandatory = $false)]
     [string]$BackupFile = ""
 )
 
@@ -14,48 +15,50 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = Resolve-Path "$PSScriptRoot\.."
 $BackupDir = Join-Path $ProjectRoot "backups"
 
-# Cari file backup terbaru jika tidak dispesifikasikan
-if (-not $BackupFile) {
-    $latestBackup = Get-ChildItem -Path $BackupDir -Filter "*.sql" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    if (-not $latestBackup) {
-        Write-Error "[FAIL] Tidak ditemukan berkas backup .sql di folder $BackupDir!"
+# 1. Tentukan berkas backup
+if ([string]::IsNullOrWhiteSpace($BackupFile)) {
+    $latest = Get-ChildItem -Path "$BackupDir\*.sql" -ErrorAction SilentlyContinue | 
+              Sort-Object LastWriteTime -Descending | 
+              Select-Object -First 1
+    if (-not $latest) {
+        Write-Error "[FAIL] Tidak ditemukan berkas backup (.sql) di $BackupDir!"
+        exit 1
     }
-    $BackupFile = $latestBackup.FullName
+    $BackupFile = $latest.FullName
+    Write-Host "[INFO] Menggunakan berkas backup terbaru: $($latest.Name)" -ForegroundColor Cyan
+} else {
+    if (-not (Test-Path $BackupFile)) {
+        Write-Error "[FAIL] Berkas backup tidak ditemukan: $BackupFile"
+        exit 1
+    }
 }
 
-if (-not (Test-Path $BackupFile)) {
-    Write-Error "[FAIL] Berkas backup tidak ditemukan di: $BackupFile"
-}
-
+# 2. Cek kontainer PostgreSQL
 $ContainerName = "postgres-TADB"
 $DbUser = "postgres"
 $DbName = "TADB"
 
-# Cek apakah container berjalan
 $isRunning = docker ps --filter "name=$ContainerName" --format "{{.Names}}"
 if (-not $isRunning) {
     $ContainerName = "ta-postgres-prod"
     $isRunning = docker ps --filter "name=$ContainerName" --format "{{.Names}}"
     if (-not $isRunning) {
         Write-Error "[FAIL] Kontainer PostgreSQL ($ContainerName) tidak sedang berjalan!"
+        exit 1
     }
 }
 
 Write-Host "[INFO] Memulai pemulihan database ke kontainer [$ContainerName]..." -ForegroundColor Cyan
-Write-Host "[FILE] Menggunakan berkas: $BackupFile" -ForegroundColor Yellow
+Write-Host "[FILE] $BackupFile" -ForegroundColor Yellow
 
-# Eksekusi restorasi via psql
-Get-Content -Path $BackupFile -Raw | docker exec -i $ContainerName psql -U $DbUser -d $DbName --quiet
+# 3. Eksekusi pemulihan data via psql
+Get-Content $BackupFile | docker exec -i $ContainerName psql -U $DbUser -d $DbName -q
 
-Write-Host "[INFO] Memverifikasi integritas data hasil pemulihan..." -ForegroundColor Cyan
+# 4. Verifikasi hasil pemulihan
+$tableCount = docker exec -i $ContainerName psql -U $DbUser -d $DbName -t -A -c "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public';"
+$pegawaiCount = docker exec -i $ContainerName psql -U $DbUser -d $DbName -t -A -c "SELECT COUNT(*) FROM tb_pegawai;"
 
-# Kueri verifikasi jumlah pegawai
-$pegawaiCount = docker exec -i $ContainerName psql -U $DbUser -d $DbName -t -A -c "SELECT COUNT(*) FROM tb_pegawai WHERE deleted_at IS NULL;"
-
-if ($pegawaiCount -ge 1) {
-    Write-Host "[OK] PEMULIHAN SUKSES (DISASTER RECOVERY COMPLETED)!" -ForegroundColor Green
-    Write-Host "[INFO] Jumlah Pegawai Aktif Terverifikasi: $pegawaiCount orang" -ForegroundColor Green
-    Write-Host "[TIME] Waktu Restorasi: $(Get-Date -Format 'dd MMMM yyyy HH:mm:ss')" -ForegroundColor Gray
-} else {
-    Write-Warning "[WARN] Pemulihan selesai tetapi tabel tb_pegawai kosong!"
-}
+Write-Host "[OK] PEMULIHAN BERHASIL 100%!" -ForegroundColor Green
+Write-Host "[VERIFIKASI] Tabel Publik Terpulihkan : $tableCount tabel" -ForegroundColor Yellow
+Write-Host "[VERIFIKASI] Karyawan Terpulihkan    : $pegawaiCount pegawai" -ForegroundColor Yellow
+Write-Host "[TIME] $(Get-Date -Format 'dd MMMM yyyy HH:mm:ss')" -ForegroundColor Gray

@@ -33,13 +33,31 @@ app.use(
 // 1. Cookie Parser
 app.use(cookieParser());
 
-// 2. Healthcheck (Ditempatkan sebelum rate limiter agar docker healthcheck tidak memakan kuota)
-app.get("/api/health", (req, res) => {
-  res.status(200).json({
-    status: "ok",
-    message: "Server is healthy",
-    timestamp: new Date().toISOString(),
-  });
+// 2. Deep Healthcheck Probe (Ditempatkan sebelum rate limiter agar healthcheck probe tidak memakan kuota)
+app.get("/api/health", async (req, res) => {
+  try {
+    const startTime = Date.now();
+    await pool.query("SELECT 1;");
+    const dbLatencyMs = Date.now() - startTime;
+
+    res.status(200).json({
+      status: "ok",
+      message: "A-TA Payroll Backend is healthy",
+      timestamp: new Date().toISOString(),
+      database: {
+        status: "connected",
+        latencyMs: dbLatencyMs,
+      },
+      env: ENV.NODE_ENV,
+    });
+  } catch (error: any) {
+    res.status(503).json({
+      status: "error",
+      message: "Database unreachable",
+      error: error.message,
+      timestamp: new Date().toISOString(),
+    });
+  }
 });
 
 // 2b. Diagnostik Reverse Proxy & IP Client (Untuk pengujian pra-deploy)
