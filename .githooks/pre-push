@@ -1,0 +1,27 @@
+#!/bin/sh
+# =============================================================================
+# GIT PRE-PUSH HOOK (GATEKEEPER A-TA PSKD 3 JAKARTA)
+# =============================================================================
+# Mencegah push ke GitHub jika unit test atau typecheck lokal gagal
+# =============================================================================
+
+echo ""
+echo "🛡️ [GATEKEEPER] Menjalankan verifikasi pra-push (Pre-Push Gatekeeper Drill)..."
+
+if [ -f "./verify-local.sh" ]; then
+    bash ./verify-local.sh
+elif [ -f "./verify-local.bat" ]; then
+    cmd.exe /c verify-local.bat
+fi
+
+STATUS=$?
+
+if [ $STATUS -ne 0 ]; then
+    echo ""
+    echo "❌ [PUSH DITOLAK] Verifikasi lokal gagal! Perbaiki error sebelum push ke remote."
+    exit 1
+fi
+
+echo "✅ [GATEKEEPER LOLOS] Seluruh pengujian hijau, melanjutkan push ke GitHub..."
+echo ""
+exit 0

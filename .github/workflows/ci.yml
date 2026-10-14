@@ -2,7 +2,7 @@ name: Sistem Penggajian SMK PSKD 3 CI Pipeline
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, 'feature/**' ]
   pull_request:
     branches: [ main, master ]
 
@@ -26,7 +26,7 @@ jobs:
         working-directory: be
         run: npm ci
 
-      - name: Run Backend Unit Tests (17 Test Cases)
+      - name: Run Backend Unit Tests (Payroll & Auth Logic)
         working-directory: be
         run: npm test
 
@@ -52,6 +52,10 @@ jobs:
       - name: Install Frontend Dependencies
         working-directory: fe
         run: npm ci
+
+      - name: Typecheck Frontend
+        working-directory: fe
+        run: npx tsc --noEmit
 
       - name: Build Next.js Application
         working-directory: fe

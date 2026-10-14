@@ -9,6 +9,7 @@
     "db:rollback": "ts-node --transpile-only src/database/cli.ts down",
     "db:make": "ts-node --transpile-only src/database/cli.ts make",
     "test": "jest",
+    "test:local": "node -r ts-node/register src/__tests__/run-tests.ts",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage"
   },

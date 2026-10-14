@@ -4,6 +4,7 @@
   "scripts": {
     "env:init": "node scripts/init-env.js",
     "test": "npm --prefix be test",
+    "test:local": "npm --prefix be run test:local",
     "build": "npm --prefix be run build && npm --prefix fe run build",
     "verify": "verify-local.bat",
     "docker:up": "docker compose up -d --build",
