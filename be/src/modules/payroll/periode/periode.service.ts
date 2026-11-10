@@ -150,17 +150,8 @@ export const checkPeriodeReadiness = async (
   }
 };
 
-// 1. SUBMIT APPROVAL: 'Pengisian Absensi' atau 'Ditolak' -> 'Menunggu Approval'
+// 1. SUBMIT APPROVAL: 'Pengisian Absensi' atau 'Ditolak' -> 'Menunggu Approval' (Atomic Row-Locked)
 export const submitApprovalPeriode = async (id: number) => {
-  const periode = await getPeriodeById(id);
-
-  if (periode.status !== "Pengisian Absensi" && periode.status !== "Ditolak") {
-    throw new Error(
-      `Status periode saat ini '${periode.status}'. Hanya periode berstatus 'Pengisian Absensi' atau 'Ditolak' yang bisa diajukan.`,
-    );
-  }
-
-  // Cek validasi kelengkapan data absensi, tunjangan, dan potongan
   const readiness = await checkPeriodeReadiness(id);
   if (!readiness.isReady) {
     throw new Error(
@@ -168,7 +159,38 @@ export const submitApprovalPeriode = async (id: number) => {
     );
   }
 
-  return await updatePeriode(id, { status: "Menunggu Approval" });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const lockRes = await client.query(
+      `SELECT id_periode, status FROM tb_periode WHERE id_periode = $1 AND deleted_at IS NULL FOR UPDATE;`,
+      [id],
+    );
+    const currentStatus = lockRes.rows[0]?.status;
+    if (!currentStatus) {
+      throw new Error(`Periode dengan ID ${id} tidak ditemukan.`);
+    }
+
+    if (currentStatus !== "Pengisian Absensi" && currentStatus !== "Ditolak") {
+      throw new Error(
+        `Status periode saat ini '${currentStatus}'. Hanya periode berstatus 'Pengisian Absensi' atau 'Ditolak' yang bisa diajukan.`,
+      );
+    }
+
+    const updatedRes = await client.query(
+      `UPDATE tb_periode SET status = 'Menunggu Approval' WHERE id_periode = $1 RETURNING *;`,
+      [id],
+    );
+
+    await client.query("COMMIT");
+    return updatedRes.rows[0];
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
 };
 
 export const approvePeriode = async (id: number, data: ApprovalDTO) => {
@@ -214,6 +236,56 @@ export const approvePeriode = async (id: number, data: ApprovalDTO) => {
     if (totalAbsensi < totalPegawai) {
       throw new Error(
         `Gagal Approve: Absensi belum terisi lengkap untuk semua pegawai (${totalAbsensi} dari ${totalPegawai} pegawai yang memiliki rekap absensi). Harap lengkapi absensi terlebih dahulu.`,
+      );
+    }
+
+    // Hard Lockout Check: Tolak Approve jika ditemukan pegawai dengan potongan > Gaji Pokok atau estimasi THP <= 0
+    const anomalyRes = await client.query(
+      `SELECT 
+         p.nama_dan_tanggal_lahir AS nama,
+         COALESCE(p.gaji_pokok_dasar, 0)::float AS gapok,
+         COALESCE(p_var.total_pot, 0)::float AS total_pot,
+         (
+           COALESCE(p.gaji_pokok_dasar, 0) +
+           COALESCE(j.tunjangan_jabatan_struktural, 0) +
+           COALESCE(tb.honor_bulan, 0) +
+           COALESCE(t_var.total_tunj_var, 0) -
+           COALESCE(p_var.total_pot, 0)
+         )::float AS estimasi_thp
+       FROM tb_pegawai p
+       LEFT JOIN tb_jabatan j ON p.id_jabatan = j.id_jabatan
+       LEFT JOIN tb_tunjangan_bulanan tb ON tb.id_periode = $1 AND tb.id_pegawai = p.id_pegawai
+       LEFT JOIN (
+         SELECT id_pegawai, SUM(nilai_terhitung) AS total_tunj_var
+         FROM tb_tunjangan_bulanan_detail
+         WHERE id_periode = $1
+         GROUP BY id_pegawai
+       ) t_var ON t_var.id_pegawai = p.id_pegawai
+       LEFT JOIN (
+         SELECT id_pegawai, SUM(nilai_potongan) AS total_pot
+         FROM tb_potongan_bulanan_detail
+         WHERE id_periode = $1
+         GROUP BY id_pegawai
+       ) p_var ON p_var.id_pegawai = p.id_pegawai
+       WHERE p.deleted_at IS NULL
+         AND (
+           COALESCE(p_var.total_pot, 0) > COALESCE(p.gaji_pokok_dasar, 0)
+           OR (
+             COALESCE(p.gaji_pokok_dasar, 0) +
+             COALESCE(j.tunjangan_jabatan_struktural, 0) +
+             COALESCE(tb.honor_bulan, 0) +
+             COALESCE(t_var.total_tunj_var, 0) -
+             COALESCE(p_var.total_pot, 0)
+           ) <= 0
+         )
+       LIMIT 1;`,
+      [id],
+    );
+
+    if (anomalyRes.rows.length > 0) {
+      const anom = anomalyRes.rows[0];
+      throw new Error(
+        `Gagal Approve (Anomali Gaji Minus Ditolak): Pegawai "${anom.nama}" memiliki potongan (Rp ${Math.round(anom.total_pot).toLocaleString("id-ID")}) yang melampaui batas aman atau estimasi THP <= 0. Harap koreksi potongan terlebih dahulu.`,
       );
     }
 
