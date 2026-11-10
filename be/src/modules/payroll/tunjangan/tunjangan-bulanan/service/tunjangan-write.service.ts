@@ -1,6 +1,15 @@
 import { pool } from "../../../../../config/database";
 import { TunjanganPegawaiInput } from "../tunjangan-bulanan.types";
 
+const LOCKED_PERIODE_STATUSES = [
+  "Menunggu Approval",
+  "Menunggu Persetujuan",
+  "Disetujui",
+  "Dikunci",
+  "Selesai",
+  "Diproses Gaji",
+];
+
 export const saveBulk = async (
   id_periode: number,
   data_input: TunjanganPegawaiInput[],
@@ -9,16 +18,18 @@ export const saveBulk = async (
   try {
     await client.query("BEGIN");
 
-    // 1. Validasi Status Periode
+    // 1. Validasi & Kunci Baris Status Periode (Atomic Row Lock)
     const pCheck = await client.query(
-      "SELECT status FROM tb_periode WHERE id_periode = $1 AND deleted_at IS NULL",
+      "SELECT status FROM tb_periode WHERE id_periode = $1 AND deleted_at IS NULL FOR UPDATE",
       [id_periode],
     );
     if (pCheck.rows.length === 0) {
       throw new Error("Periode tidak ditemukan!");
     }
-    if (["Dikunci", "Selesai", "Diproses Gaji"].includes(pCheck.rows[0].status)) {
-      throw new Error("Gagal. Periode ini sudah dikunci atau selesai diproses!");
+    if (LOCKED_PERIODE_STATUSES.includes(pCheck.rows[0].status)) {
+      throw new Error(
+        `Gagal. Periode berstatus '${pCheck.rows[0].status}' sudah dikunci atau sedang dalam tahap pengesahan!`,
+      );
     }
 
     const arrHeaderPeriode: number[] = [];
@@ -34,17 +45,26 @@ export const saveBulk = async (
     for (const item of data_input) {
       if (item.details && item.details.length > 0) {
         for (const detail of item.details) {
+          const val = parseFloat(detail.nilai_terhitung?.toString() || "0") || 0;
+          if (val < 0) {
+            throw new Error(
+              `Pegawai ID ${item.id_pegawai}: Nilai tunjangan tidak boleh bernilai negatif!`,
+            );
+          }
           arrDetailPeriode.push(id_periode);
           arrDetailPegawai.push(item.id_pegawai);
           arrDetailIdTunjangan.push(detail.id_tunjangan);
-
-          const val = parseFloat(detail.nilai_terhitung?.toString() || "0") || 0;
           arrDetailNilai.push(val);
         }
       }
 
       const jamLebih = parseFloat((item.total_jam_lebih ?? 0).toString()) || 0;
       const honor = parseFloat((item.honor_bulan ?? 0).toString()) || 0;
+      if (jamLebih < 0 || honor < 0) {
+        throw new Error(
+          `Pegawai ID ${item.id_pegawai}: Jam lembur dan honor bulanan tidak boleh bernilai negatif!`,
+        );
+      }
 
       arrHeaderPeriode.push(id_periode);
       arrHeaderPegawai.push(item.id_pegawai);

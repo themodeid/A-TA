@@ -81,7 +81,16 @@ export const initialize = async (id_periode: number) => {
       [id_periode],
     );
     if (pCheck.rows.length === 0) throw new Error("Periode tidak ditemukan!");
-    if (["Dikunci", "Selesai", "Diproses Gaji"].includes(pCheck.rows[0].status)) {
+    if (
+      [
+        "Menunggu Approval",
+        "Menunggu Persetujuan",
+        "Disetujui",
+        "Dikunci",
+        "Selesai",
+        "Diproses Gaji",
+      ].includes(pCheck.rows[0].status)
+    ) {
       throw new Error(
         "Gagal. Status periode sudah dikunci atau selesai diproses!",
       );
@@ -143,13 +152,22 @@ export const saveBulk = async (
     await client.query("BEGIN");
 
     const pCheck = await client.query(
-      "SELECT status FROM tb_periode WHERE id_periode = $1 AND deleted_at IS NULL",
+      "SELECT status FROM tb_periode WHERE id_periode = $1 AND deleted_at IS NULL FOR UPDATE",
       [id_periode],
     );
     if (pCheck.rows.length === 0) {
       throw new Error("Periode tidak ditemukan!");
     }
-    if (["Dikunci", "Selesai", "Diproses Gaji"].includes(pCheck.rows[0].status)) {
+    if (
+      [
+        "Menunggu Approval",
+        "Menunggu Persetujuan",
+        "Disetujui",
+        "Dikunci",
+        "Selesai",
+        "Diproses Gaji",
+      ].includes(pCheck.rows[0].status)
+    ) {
       throw new Error("Gagal. Periode ini sudah dikunci atau selesai diproses!");
     }
 
@@ -174,7 +192,11 @@ export const saveBulk = async (
           arrPeriode.push(id_periode);
           arrPegawai.push(item.id_pegawai);
           arrMasterPot.push(detail.id_master_potongan);
-          arrNilaiPot.push(parseFloat(detail.nilai_potongan.toString()) || 0);
+          const valPot = parseFloat(detail.nilai_potongan.toString()) || 0;
+          if (valPot < 0) {
+            throw new Error(`Pegawai ID ${item.id_pegawai}: Nilai potongan tidak boleh bernilai negatif!`);
+          }
+          arrNilaiPot.push(valPot);
         }
         continue;
       }
@@ -186,7 +208,11 @@ export const saveBulk = async (
         arrPeriode.push(id_periode);
         arrPegawai.push(item.id_pegawai);
         arrMasterPot.push(idMaster);
-        arrNilaiPot.push(parseFloat((item[field] ?? 0).toString()) || 0);
+        const valPotFlat = parseFloat((item[field] ?? 0).toString()) || 0;
+        if (valPotFlat < 0) {
+          throw new Error(`Pegawai ID ${item.id_pegawai}: Nilai potongan tidak boleh bernilai negatif!`);
+        }
+        arrNilaiPot.push(valPotFlat);
       }
     }
 

@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import { AuthController } from "./auth.controller";
 import { validateBody } from "../../middlewares/validateBody";
 import { registerSchema, loginSchema } from "./auth.validation";
-import { authenticateToken } from "../../middlewares/auth";
+import { authenticateToken, optionalAuthenticateToken } from "../../middlewares/auth";
 
 const router = Router();
 
@@ -21,7 +21,13 @@ const authLimiter = rateLimit({
 });
 
 // Route Registrasi Akun Baru
-router.post("/register", authLimiter, validateBody(registerSchema), AuthController.register);
+router.post(
+  "/register",
+  authLimiter,
+  optionalAuthenticateToken,
+  validateBody(registerSchema),
+  AuthController.register,
+);
 
 // Route Login
 router.post("/login", authLimiter, validateBody(loginSchema), AuthController.login);

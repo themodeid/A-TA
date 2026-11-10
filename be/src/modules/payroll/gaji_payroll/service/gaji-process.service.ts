@@ -29,6 +29,49 @@ export const executePayrollProcess = async (periodeId: number) => {
       );
     }
 
+    // 1b. Hard Circuit Breaker: Tolak proses rekap gaji jika ditemukan pegawai dengan potongan > Gaji Pokok atau THP <= 0
+    const anomalyRes = await client.query(
+      `SELECT 
+         p.nama_dan_tanggal_lahir AS nama,
+         COALESCE(p.gaji_pokok_dasar, 0)::float AS gapok,
+         COALESCE(p_var.total_pot, 0)::float AS total_pot
+       FROM tb_pegawai p
+       LEFT JOIN tb_jabatan j ON p.id_jabatan = j.id_jabatan
+       LEFT JOIN tb_tunjangan_bulanan tb ON tb.id_periode = $1 AND tb.id_pegawai = p.id_pegawai
+       LEFT JOIN (
+         SELECT id_pegawai, SUM(nilai_terhitung) AS total_tunj_var
+         FROM tb_tunjangan_bulanan_detail
+         WHERE id_periode = $1
+         GROUP BY id_pegawai
+       ) t_var ON t_var.id_pegawai = p.id_pegawai
+       LEFT JOIN (
+         SELECT id_pegawai, SUM(nilai_potongan) AS total_pot
+         FROM tb_potongan_bulanan_detail
+         WHERE id_periode = $1
+         GROUP BY id_pegawai
+       ) p_var ON p_var.id_pegawai = p.id_pegawai
+       WHERE p.deleted_at IS NULL
+         AND (
+           COALESCE(p_var.total_pot, 0) > COALESCE(p.gaji_pokok_dasar, 0)
+           OR (
+             COALESCE(p.gaji_pokok_dasar, 0) +
+             COALESCE(j.tunjangan_jabatan_struktural, 0) +
+             COALESCE(tb.honor_bulan, 0) +
+             COALESCE(t_var.total_tunj_var, 0) -
+             COALESCE(p_var.total_pot, 0)
+           ) <= 0
+         )
+       LIMIT 1;`,
+      [periodeId],
+    );
+
+    if (anomalyRes.rows.length > 0) {
+      const anom = anomalyRes.rows[0];
+      throw new Error(
+        `Gagal Memproses Gaji (Anomali Gaji Minus Ditolak): Pegawai "${anom.nama}" memiliki potongan (Rp ${Math.round(anom.total_pot).toLocaleString("id-ID")}) melebihi batas Gaji Pokok atau THP <= 0.`,
+      );
+    }
+
     // 2. Clean Up Data Rekap Lama (Mendukung Re-run / Hitung Ulang)
     await client.query(
       `DELETE FROM tb_rekap_gaji_detail 
