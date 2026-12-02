@@ -436,6 +436,19 @@ classDiagram
         +int hari_hadir_honor
     }
 
+    class tb_koreksi_jam {
+        +int id_koreksi [PK]
+        +int id_periode [FK]
+        +int id_pegawai [FK]
+        +int id_staf_gaji [FK]
+        +decimal jam_awal
+        +decimal jam_koreksi
+        +decimal jam_akhir
+        +varchar jenis_koreksi
+        +text keterangan
+        +varchar bukti_dokumen
+    }
+
     class tb_tunjangan {
         +int id_tunjangan [PK]
         +varchar nama_tunjangan
@@ -570,6 +583,10 @@ classDiagram
     tb_periode "1" -- "*" tb_jam_mengajar : mencatat
     tb_pegawai "1" -- "*" tb_jam_mengajar : memiliki
 
+    tb_periode "1" -- "*" tb_koreksi_jam : mencatat_koreksi
+    tb_pegawai "1" -- "*" tb_koreksi_jam : dikoreksi_jamnya
+    tb_pengguna "1" -- "*" tb_koreksi_jam : dikoreksi_oleh
+
     tb_periode "1" -- "*" tb_tunjangan_bulanan : periode_tunjangan
     tb_pegawai "1" -- "*" tb_tunjangan_bulanan : menerima_tunjangan
     tb_tunjangan "1" -- "*" tb_tunjangan_bulanan_detail : rincian_tunjangan
@@ -613,7 +630,7 @@ Sebelum memasuki tahap implementasi *coding*, dilakukan perancangan tata letak a
 Tahap implementasi merupakan penerjemahan *wireframe* menjadi kode program nyata menggunakan Next.js (React), Tailwind CSS untuk penataan gaya (*styling*), dan integrasi API. Berikut adalah deskripsi implementasi dari empat belas antarmuka utama di dalam sistem.
 
 *[Screenshot 4.1 Halaman Login Sistem]*
-Halaman masuk dirancang responsif, mengusung palet warna biru korporat. Validasi form berjalan secara *real-time*, memberikan umpan balik langsung jika kolom kata sandi dikosongkan.
+Halaman masuk dirancang responsif, mengusung palet warna netral gelap (*Zinc*) dengan garis batas tipis. Validasi form berjalan secara *real-time*, memberikan umpan balik langsung jika kolom kata sandi dikosongkan.
 
 *[Screenshot 4.2 Dashboard Administrator & Ringkasan Gaji Periode]*
 Menyajikan panel informasi komprehensif sesaat setelah *login*. Grafik pengeluaran berhasil dirender menggunakan pustaka Chart.js, memberikan visualisasi tren pengeluaran yayasan.
@@ -649,7 +666,7 @@ Tampilan hasil cetakan digital yang diformat khusus dalam orientasi *Landscape* 
 Tata letak dokumen PDF berukuran A4 atau A5 standar, membelah kertas menjadi dua sisi seimbang: Kolom Pemasukan di kiri dan Kolom Potongan di kanan, lengkap dengan *Watermark* berlogo SMK PSKD 3 Jakarta.
 
 *[Screenshot 4.13 Pengaturan Periode Penggajian & Cut-off]*
-Halaman utilitas untuk menetapkan batas tanggal (*cut-off*) penginputan absen setiap bulannya (misalnya tanggal 21 bulan lalu hingga tanggal 20 bulan ini).
+Halaman utilitas untuk menetapkan batas tanggal (*cut-off*) penginputan absen setiap bulannya (tanggal 16 bulan sebelumnya hingga tanggal 15 bulan berjalan, sesuai kebijakan sekolah).
 
 *[Screenshot 4.14 Tampilan Responsif Mobile Dashboard Pegawai]*
 Implementasi *responsive web design* yang menyesuaikan antarmuka ke layar *smartphone*. Guru dapat membaca rincian gaji, menerima notifikasi, dan mengunduh slip PDF langsung dari genggaman ponsel mereka dengan nyaman tanpa teks yang terpotong.
@@ -685,7 +702,7 @@ Berikut adalah matriks hasil dari 20 skenario pengujian fungsional sistem.
 | 19 | Unduh slip gaji (PDF) | Pegawai menekan tombol Unduh Slip pada baris bulan ini. | Terunduh berkas `.pdf` berisi format slip standar dengan rincian rinci. | Sesuai harapan. | **Valid** |
 | 20 | Keamanan akses slip gaji | Guru A mencoba mengubah ID di URL untuk melihat slip Guru B. | Sistem menolak dengan *error* "Unauthorized: Ini bukan slip Anda". | Sesuai harapan. | **Valid** |
 
-Secara keseluruhan, pengujian fungsi yang dijabarkan dalam matriks di atas menegaskan bahwa sistem informasi yang dikembangkan telah mencapai seluruh objektif teknisnya. Tidak ditemukan *bug* fatal (tingkat keparahan kritis) maupun anomali perhitungan, mengindikasikan kelayakan aplikasi untuk diterapkan secara langsung pada lingkungan sekolah.
+Secara keseluruhan, pengujian fungsi yang dijabarkan dalam matriks di atas menunjukkan bahwa seluruh 20 skenario yang diuji menghasilkan keluaran sesuai harapan. Pada skenario yang diuji tidak ditemukan *bug* fatal (tingkat keparahan kritis) maupun anomali perhitungan, sehingga sistem dinilai layak untuk diujicobakan pada lingkungan sekolah.
 
 ### 5. Pengujian Otomasi Berbasis Unit Testing (Jest & White Box Testing)
 
@@ -715,7 +732,7 @@ Berikut adalah matriks hasil dari pengujian unit otomatis yang dijalankan melalu
 | 14 | `applyKoreksiJam` | Koreksi Jam Tambah (ADD) | Jam Awal: 10, Jam Koreksi: 2.5, Jenis: ADD | Total Jam Akhir: 12.5 | 12.5 | **Passed** |
 | 15 | `applyKoreksiJam` | Koreksi Jam Kurang & Anti-Minus | Jam Awal: 2, Jam Koreksi: 5, Jenis: SUBTRACT | Total Jam Akhir: 0 (Clamped) | 0 | **Passed** |
 
-Hasil pengujian otomatis pada Tabel 4.10 menunjukkan bahwa seluruh 15 skenario unit pengujian berhasil dieksekusi dengan tingkat kelulusan 100% (*all passed*). Selain itu, untuk menunjang otomasi integrasi berkelanjutan (*Continuous Integration* / CI), pengembang menyediakan skrip `verify-local.bat` yang secara otomatis menjalankan rangkaian *unit tests* dan menguji kelayakan kompilasi TypeScript sebelum sistem dideploy ke lingkungan produksi.
+Hasil pengujian otomatis pada Tabel 4.10 menunjukkan bahwa seluruh 15 skenario unit pengujian pada berkas `payroll.logic.test.ts` berhasil dieksekusi dengan tingkat kelulusan 100% (*all passed*). Skenario nomor 12 dan 13 dijalankan dalam satu blok *test case* (`isDateWithinCutoff`, empat *assertion*), sehingga berkas tersebut memuat 14 blok *test case*. Bersama 5 *test case* pada berkas `auth.logic.test.ts`, eksekusi Jest mencatat 19 dari 19 pengujian lulus pada 15 November 2026. Selain itu, untuk menunjang otomasi integrasi berkelanjutan (*Continuous Integration* / CI), pengembang menyediakan skrip `verify-local.bat` yang secara otomatis menjalankan rangkaian *unit tests* dan menguji kelayakan kompilasi TypeScript sebelum sistem dideploy ke lingkungan produksi.
 
 ## D. Kelebihan dan Kelemahan Penelitian
 
@@ -725,10 +742,10 @@ Setiap perangkat lunak pasti memiliki batasan. Pada subbab ini diuraikan apa saj
 Sistem informasi penggajian yang telah dirancang ini memberikan lompatan perbaikan yang signifikan jika dibandingkan dengan sistem manual sebelumnya. Kelebihan-kelebihan utama sistem ini meliputi:
 1. **Integrasi Penuh Lima Alur Excel**: Lima *sheet* dokumen berbeda kini disatukan secara terpusat di dalam satu aplikasi *database*, sehingga mengeliminasi redudansi pemindahan data dan menghapus risiko rusaknya rumus (Formula) seperti yang sering terjadi pada MS Excel.
 2. **Notifikasi In-App Real-Time**: Alur komunikasi antara Staf Keuangan, Petugas Absen, Kepala Sekolah, dan Pegawai berlangsung jauh lebih mulus. Sistem notifikasi menghapus hambatan birokrasi, memberikan pemberitahuan secara instan tanpa perlu bertukar pesan di luar platform.
-3. **Penghitungan Akurat Meminimalisir Human-Error**: Algoritma kalkulasi honor mengajar, jam wajib, persentase tunjangan istri/anak, kalkulasi kasbon, dan pengurangan koperasi semuanya dikerjakan oleh mesin komputasi (*backend* Node.js) secara presisi dengan jaminan selisih Rp 0.
+3. **Penghitungan Akurat Meminimalisir Human-Error**: Algoritma kalkulasi honor mengajar, jam wajib, persentase tunjangan istri/anak, kalkulasi kasbon, dan pengurangan koperasi semuanya dikerjakan oleh mesin komputasi (*backend* Node.js) secara terotomatisasi; pada keempat kasus uji (Tabel 4.3) hasilnya sama persis dengan perhitungan manual (selisih Rp 0).
 4. **Transparansi Slip Gaji Digital**: Hak setiap guru untuk mengetahui rincian komponen pengupahannya diakomodasi secara otomatis. Tidak ada lagi permintaan manual dari guru kepada staf tata usaha untuk sekadar meminta rekap potongannya.
 5. **Jejak Audit Approval**: Persetujuan Kepala Sekolah tidak hanya berupa disposisi lisan atau paraf kertas yang rentan hilang, melainkan terdokumentasikan ke dalam rekam jejak digital yang tidak dapat disangkal.
-6. **Performa Pangkalan Data Tangguh**: Sistem dibangun menggunakan PostgreSQL dan interaksi kueri langsung tanpa tumpukan ORM (*Object-Relational Mapping*) yang membengkak (*bloat*), memastikan *response time* antarhalaman berasa secepat kilat (*sub-millisecond latency*).
+6. **Performa Pangkalan Data Tangguh**: Sistem dibangun menggunakan PostgreSQL dan interaksi kueri langsung tanpa tumpukan ORM (*Object-Relational Mapping*) yang membengkak (*bloat*), memastikan *response time* antarhalaman tetap ringan.
 
 ### 2. Kelemahan Penelitian
 Meskipun sistem telah beroperasi sesuai kebutuhan spesifikasi utama institusi, terdapat beberapa batasan teknis yang belum dapat direalisasikan pada iterasi pengembangan kali ini:

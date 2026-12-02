@@ -789,6 +789,11 @@ Penulis menyadari bahwa naskah tugas akhir ini masih memiliki kekurangan. Oleh s
     <td style="border: none;">Format Berkas Spreadsheet Penggajian Sistem Berjalan (5 Sheet Excel)</td>
     <td style="border: none; text-align: right;">92</td>
   </tr>
+  <tr>
+    <td style="border: none;">Lampiran 6</td>
+    <td style="border: none;">Petunjuk Operasional Sistem (Buku Panduan Pengguna / User Manual)</td>
+    <td style="border: none; text-align: right;">93</td>
+  </tr>
 </table>
 
 <div style="text-align: center; margin-top: 25px; font-size: 10pt;">xii</div>
