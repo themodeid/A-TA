@@ -77,11 +77,20 @@ export const initialize = async (id_periode: number) => {
 
     // Cek status periode
     const pCheck = await client.query(
-      "SELECT status FROM tb_periode WHERE id_periode = $1 AND deleted_at IS NULL",
+      "SELECT status FROM tb_periode WHERE id_periode = $1 AND deleted_at IS NULL FOR UPDATE",
       [id_periode],
     );
     if (pCheck.rows.length === 0) throw new Error("Periode tidak ditemukan!");
-    if (["Dikunci", "Selesai", "Diproses Gaji"].includes(pCheck.rows[0].status)) {
+    if (
+      [
+        "Menunggu Approval",
+        "Menunggu Persetujuan",
+        "Disetujui",
+        "Dikunci",
+        "Selesai",
+        "Diproses Gaji",
+      ].includes(pCheck.rows[0].status)
+    ) {
       throw new Error(
         "Gagal. Status periode sudah dikunci atau selesai diproses!",
       );
@@ -143,13 +152,22 @@ export const saveBulk = async (
     await client.query("BEGIN");
 
     const pCheck = await client.query(
-      "SELECT status FROM tb_periode WHERE id_periode = $1 AND deleted_at IS NULL",
+      "SELECT status FROM tb_periode WHERE id_periode = $1 AND deleted_at IS NULL FOR UPDATE",
       [id_periode],
     );
     if (pCheck.rows.length === 0) {
       throw new Error("Periode tidak ditemukan!");
     }
-    if (["Dikunci", "Selesai", "Diproses Gaji"].includes(pCheck.rows[0].status)) {
+    if (
+      [
+        "Menunggu Approval",
+        "Menunggu Persetujuan",
+        "Disetujui",
+        "Dikunci",
+        "Selesai",
+        "Diproses Gaji",
+      ].includes(pCheck.rows[0].status)
+    ) {
       throw new Error("Gagal. Periode ini sudah dikunci atau selesai diproses!");
     }
 
@@ -174,7 +192,11 @@ export const saveBulk = async (
           arrPeriode.push(id_periode);
           arrPegawai.push(item.id_pegawai);
           arrMasterPot.push(detail.id_master_potongan);
-          arrNilaiPot.push(parseFloat(detail.nilai_potongan.toString()) || 0);
+          const valPot = parseFloat(detail.nilai_potongan.toString()) || 0;
+          if (valPot < 0) {
+            throw new Error(`Pegawai ID ${item.id_pegawai}: Nilai potongan tidak boleh bernilai negatif!`);
+          }
+          arrNilaiPot.push(valPot);
         }
         continue;
       }
@@ -186,7 +208,11 @@ export const saveBulk = async (
         arrPeriode.push(id_periode);
         arrPegawai.push(item.id_pegawai);
         arrMasterPot.push(idMaster);
-        arrNilaiPot.push(parseFloat((item[field] ?? 0).toString()) || 0);
+        const valPotFlat = parseFloat((item[field] ?? 0).toString()) || 0;
+        if (valPotFlat < 0) {
+          throw new Error(`Pegawai ID ${item.id_pegawai}: Nilai potongan tidak boleh bernilai negatif!`);
+        }
+        arrNilaiPot.push(valPotFlat);
       }
     }
 
@@ -254,6 +280,27 @@ export const saveBulk = async (
       WHERE pb.id_periode = $1;
     `;
     await client.query(syncHeaderQuery, [id_periode]);
+
+    // 4. POST-UPSERT DB CIRCUIT BREAKER: Pastikan total akumulasi seluruh komponen di DB tidak melampaui Gaji Pokok
+    const dbOverCheck = await client.query(
+      `SELECT p.nama_dan_tanggal_lahir AS nama,
+              pb.total_potongan_terhitung::float AS total_pot,
+              COALESCE(p.gaji_pokok_dasar, 0)::float AS gapok
+       FROM tb_potongan_bulanan pb
+       JOIN tb_pegawai p ON pb.id_pegawai = p.id_pegawai
+       WHERE pb.id_periode = $1
+         AND p.deleted_at IS NULL
+         AND COALESCE(p.gaji_pokok_dasar, 0) > 0
+         AND pb.total_potongan_terhitung > COALESCE(p.gaji_pokok_dasar, 0)
+       LIMIT 1;`,
+      [id_periode],
+    );
+    if (dbOverCheck.rows.length > 0) {
+      const violator = dbOverCheck.rows[0];
+      throw new Error(
+        `Gagal validasi: Total akumulasi potongan untuk "${violator.nama}" (Rp ${Math.round(violator.total_pot).toLocaleString("id-ID")}) melampaui Gaji Pokok (Rp ${Math.round(violator.gapok).toLocaleString("id-ID")}). Transaksi dibatalkan demi mencegah gaji minus!`,
+      );
+    }
 
     await client.query("COMMIT");
     return {

@@ -57,7 +57,7 @@ export const createKoreksiJam = async (data: CreateKoreksiJamDto): Promise<Korek
 
     // 1. Cek validitas & status periode
     const pCheck = await client.query(
-      "SELECT id_periode, bulan_gaji, status FROM tb_periode WHERE id_periode = $1 AND deleted_at IS NULL",
+      "SELECT id_periode, bulan_gaji, status FROM tb_periode WHERE id_periode = $1 AND deleted_at IS NULL FOR UPDATE",
       [data.id_periode]
     );
 
@@ -66,7 +66,16 @@ export const createKoreksiJam = async (data: CreateKoreksiJamDto): Promise<Korek
     }
 
     const currentStatus = pCheck.rows[0].status;
-    if (["Dikunci", "Selesai", "Diproses Gaji"].includes(currentStatus)) {
+    if (
+      [
+        "Menunggu Approval",
+        "Menunggu Persetujuan",
+        "Disetujui",
+        "Dikunci",
+        "Selesai",
+        "Diproses Gaji",
+      ].includes(currentStatus)
+    ) {
       throw new Error(`Gagal. Periode berstatus "${currentStatus}" sehingga tidak dapat dikoreksi.`);
     }
 
@@ -175,7 +184,7 @@ export const deleteKoreksiJam = async (id_koreksi: number): Promise<boolean> => 
       `SELECT k.id_koreksi, k.id_periode, prd.status AS status_periode
        FROM tb_koreksi_jam k
        JOIN tb_periode prd ON k.id_periode = prd.id_periode
-       WHERE k.id_koreksi = $1`,
+       WHERE k.id_koreksi = $1 FOR UPDATE`,
       [id_koreksi]
     );
 
@@ -184,7 +193,16 @@ export const deleteKoreksiJam = async (id_koreksi: number): Promise<boolean> => 
     }
 
     const { id_periode, status_periode } = checkRes.rows[0];
-    if (["Dikunci", "Selesai", "Diproses Gaji"].includes(status_periode)) {
+    if (
+      [
+        "Menunggu Approval",
+        "Menunggu Persetujuan",
+        "Disetujui",
+        "Dikunci",
+        "Selesai",
+        "Diproses Gaji",
+      ].includes(status_periode)
+    ) {
       throw new Error(`Gagal menghapus. Periode berstatus "${status_periode}".`);
     }
 

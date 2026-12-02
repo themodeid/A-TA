@@ -6,8 +6,6 @@ Banks, A., & Porcello, E. (2020). *Learning React: Modern Patterns for Developin
 
 Bierman, G., Abadi, M., & Torgersen, M. (2018). Understanding TypeScript. *ACM Transactions on Programming Languages and Systems*, 40(2), 1–28.
 
-Cantelon, M., Harter, M., Holowaychuk, T., & Rajlich, N. (2017). *Node.js in Action*. 2nd ed. Shelter Island: Manning Publications.
-
 Chodorow, K. (2020). *High Performance Database Operations with Node.js and Relational Systems*. Sebastopol: O'Reilly Media.
 
 Coronel, C., & Morris, S. (2018). *Database Systems: Design, Implementation, & Management*. 13th ed. Boston: Cengage Learning.
@@ -77,5 +75,7 @@ Vercel. (2023). *Next.js Documentation and Architecture Guide*. San Francisco: V
 Wibowo, A., & Santoso, H. (2020). Perancangan Sistem Informasi Penggajian Guru dan Staf Menggunakan Metode Waterfall pada Yayasan Pendidikan Bina Insani. *Jurnal Rekayasa Informasi dan Komunikasi*, 4(2), 105–115.
 
 Wieruch, R. (2022). *The Road to React: Your Journey to Master Plain Yet Pragmatic React.js*. Berlin: Robin Wieruch Publications.
+
+Young, A., Meck, B., Cantelon, M., Oxley, T., Harter, M., Holowaychuk, T. J., & Rajlich, N. (2017). *Node.js in Action*. 2nd ed. Shelter Island: Manning Publications.
 
 </div>

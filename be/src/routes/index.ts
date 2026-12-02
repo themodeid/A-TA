@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { authenticateToken } from "../middlewares/auth";
 
 // ==========================================
 // 0. AUTHENTICATION & SECURITY
@@ -46,30 +47,30 @@ const router = Router();
 // Auth & Security
 router.use("/auth", authRoutes);
 
-// Core & Absensi
-router.use("/absensi", absensiRoutes);
+// Core & Absensi (Protected by JWT Authentication)
+router.use("/absensi", authenticateToken, absensiRoutes);
 
-// dashboard
-router.use("/dashboard", dashboardRoutes);
+// Dashboard (Protected by JWT Authentication)
+router.use("/dashboard", authenticateToken, dashboardRoutes);
 
-// Master Data
-router.use("/master/pegawai", pegawaiRoutes);
-router.use("/master/jabatan", jabatanRoutes);
-router.use("/master/golongan", golonganRoutes);
+// Master Data (Protected by JWT Authentication)
+router.use("/master/pegawai", authenticateToken, pegawaiRoutes);
+router.use("/master/jabatan", authenticateToken, jabatanRoutes);
+router.use("/master/golongan", authenticateToken, golonganRoutes);
 
-// Payroll System
-router.use("/payroll/periode", periodeRoutes);
-router.use("/payroll/gaji", gajiRoutes);
+// Payroll System (Protected by JWT Authentication)
+router.use("/payroll/periode", authenticateToken, periodeRoutes);
+router.use("/payroll/gaji", authenticateToken, gajiRoutes);
 
-// Payroll: Tunjangan
-router.use("/payroll/tunjangan-master", tunjanganMasterRoutes);
-router.use("/payroll/tunjangan-bulanan", tunjanganBulananRoutes);
+// Payroll: Tunjangan (Protected by JWT Authentication)
+router.use("/payroll/tunjangan-master", authenticateToken, tunjanganMasterRoutes);
+router.use("/payroll/tunjangan-bulanan", authenticateToken, tunjanganBulananRoutes);
 
-// Payroll: Potongan
-router.use("/payroll/potongan-master", potonganMasterRoutes);
-router.use("/payroll/potongan-bulanan", potonganBulananRoutes);
+// Payroll: Potongan (Protected by JWT Authentication)
+router.use("/payroll/potongan-master", authenticateToken, potonganMasterRoutes);
+router.use("/payroll/potongan-bulanan", authenticateToken, potonganBulananRoutes);
 
-// Payroll: Koreksi Jam Lembur
-router.use("/payroll/koreksi-jam", koreksiJamRoutes);
+// Payroll: Koreksi Jam Lembur (Protected by JWT Authentication)
+router.use("/payroll/koreksi-jam", authenticateToken, koreksiJamRoutes);
 
 export default router;

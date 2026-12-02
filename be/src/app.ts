@@ -54,7 +54,10 @@ app.get("/api/health", async (req, res) => {
     res.status(503).json({
       status: "error",
       message: "Database unreachable",
-      error: error.message,
+      error:
+        ENV.NODE_ENV === "development"
+          ? error.message
+          : "Database connection failed",
       timestamp: new Date().toISOString(),
     });
   }
@@ -62,6 +65,12 @@ app.get("/api/health", async (req, res) => {
 
 // 2b. Diagnostik Reverse Proxy & IP Client (Untuk pengujian pra-deploy)
 app.get("/api/debug-ip", (req, res) => {
+  if (ENV.NODE_ENV !== "development") {
+    return res.status(403).json({
+      status: "fail",
+      message: "Endpoint diagnostik hanya tersedia pada mode development.",
+    });
+  }
   res.status(200).json({
     clientIp: req.ip,
     ips: req.ips,

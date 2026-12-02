@@ -10,11 +10,20 @@ const validatePeriodeStatus = async (
   id_periode: number,
 ) => {
   const pCheck = await client.query(
-    "SELECT status FROM tb_periode WHERE id_periode = $1 AND deleted_at IS NULL",
+    "SELECT status FROM tb_periode WHERE id_periode = $1 AND deleted_at IS NULL FOR UPDATE",
     [id_periode],
   );
   if (pCheck.rows.length === 0) throw new Error("Periode tidak ditemukan!");
-  if (["Dikunci", "Selesai", "Diproses Gaji"].includes(pCheck.rows[0].status)) {
+  if (
+    [
+      "Menunggu Approval",
+      "Menunggu Persetujuan",
+      "Disetujui",
+      "Dikunci",
+      "Selesai",
+      "Diproses Gaji",
+    ].includes(pCheck.rows[0].status)
+  ) {
     throw new Error(
       "Gagal. Status periode sudah dikunci atau selesai diproses!",
     );

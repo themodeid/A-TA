@@ -95,7 +95,7 @@ export const createAbsensiBulk = async (
     // 2. Ambil jumlah hari maksimal periode ini & cek status periode
     const periodeResult = await client.query(
       `SELECT status, (tanggal_akhir - tanggal_awal + 1) AS jumlah_hari 
-       FROM tb_periode WHERE id_periode = $1 AND deleted_at IS NULL`,
+       FROM tb_periode WHERE id_periode = $1 AND deleted_at IS NULL FOR UPDATE`,
       [idPeriode],
     );
     const periodeRow = periodeResult.rows[0];
@@ -106,7 +106,16 @@ export const createAbsensiBulk = async (
       );
     }
 
-    if (["Dikunci", "Selesai", "Diproses Gaji"].includes(periodeRow.status)) {
+    if (
+      [
+        "Menunggu Approval",
+        "Menunggu Persetujuan",
+        "Disetujui",
+        "Dikunci",
+        "Selesai",
+        "Diproses Gaji",
+      ].includes(periodeRow.status)
+    ) {
       throw new Error(
         `Gagal. Periode berstatus '${periodeRow.status}' sehingga absensi tidak dapat diubah.`,
       );
@@ -232,7 +241,7 @@ export const updateAbsensi = async (id: number, data: any) => {
       `SELECT p.status 
        FROM tb_periode p
        JOIN tb_absensi_summary a ON a.id_periode = p.id_periode
-       WHERE a.id_absensi_summary = $1 AND p.deleted_at IS NULL`,
+       WHERE a.id_absensi_summary = $1 AND p.deleted_at IS NULL FOR UPDATE`,
       [id],
     );
     if (checkPeriode.rows.length === 0) {
@@ -240,7 +249,16 @@ export const updateAbsensi = async (id: number, data: any) => {
       throw new Error("Data absensi atau periode tidak ditemukan!");
     }
     const currentStatus = checkPeriode.rows[0].status;
-    if (["Dikunci", "Selesai", "Diproses Gaji"].includes(currentStatus)) {
+    if (
+      [
+        "Menunggu Approval",
+        "Menunggu Persetujuan",
+        "Disetujui",
+        "Dikunci",
+        "Selesai",
+        "Diproses Gaji",
+      ].includes(currentStatus)
+    ) {
       await client.query("ROLLBACK");
       throw new Error(
         `Gagal. Periode berstatus '${currentStatus}' sehingga absensi tidak dapat diubah.`,
@@ -304,6 +322,16 @@ export const updateAbsensi = async (id: number, data: any) => {
         updatedAbsensi.id_periode,
         updatedAbsensi.id_pegawai,
       ]);
+      await client.query(
+        `UPDATE tb_tunjangan_bulanan tb
+         SET total_tunjangan_terhitung = ROUND(COALESCE(tb.honor_bulan, 0.00) + COALESCE((
+           SELECT SUM(nilai_terhitung)
+           FROM tb_tunjangan_bulanan_detail tbd
+           WHERE tbd.id_periode = tb.id_periode AND tbd.id_pegawai = tb.id_pegawai
+         ), 0.00), 0)
+         WHERE tb.id_periode = $1 AND tb.id_pegawai = $2;`,
+        [updatedAbsensi.id_periode, updatedAbsensi.id_pegawai],
+      );
     }
 
     await client.query("COMMIT");
@@ -319,6 +347,25 @@ export const updateAbsensi = async (id: number, data: any) => {
 // 5. Hapus Data Rekap Absensi
 // Delete SEMUA absensi dalam 1 periode (Hard Delete)
 export const deleteAbsensiByPeriode = async (idPeriode: number) => {
+  const pCheck = await pool.query(
+    "SELECT status FROM tb_periode WHERE id_periode = $1 AND deleted_at IS NULL",
+    [idPeriode],
+  );
+  if (
+    pCheck.rows.length > 0 &&
+    [
+      "Menunggu Approval",
+      "Menunggu Persetujuan",
+      "Disetujui",
+      "Dikunci",
+      "Selesai",
+      "Diproses Gaji",
+    ].includes(pCheck.rows[0].status)
+  ) {
+    throw new Error(
+      `Gagal menghapus. Periode berstatus '${pCheck.rows[0].status}' sudah dikunci.`,
+    );
+  }
   const query = `
     DELETE FROM tb_absensi_summary 
     WHERE id_periode = $1

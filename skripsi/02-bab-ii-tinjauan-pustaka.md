@@ -9,7 +9,7 @@ Dalam praktiknya, sebuah sistem informasi terdiri atas beberapa komponen utama y
 
 **Berdasarkan pemaparan berbagai teori dari para ahli di atas, maka penulis menyimpulkan bahwa sistem informasi adalah suatu kesatuan elemen (perangkat keras, perangkat lunak, data, manusia, dan prosedur) yang terintegrasi untuk melakukan pengumpulan, pengolahan, penyimpanan, serta pendistribusian data menjadi informasi yang bernilai guna. Dalam konteks institusi pendidikan, sistem informasi berperan vital sebagai alat bantu strategis untuk mewujudkan efisiensi administrasi, mendukung transparansi, dan mempercepat pengambilan keputusan manajerial.**
 
-#### 2. Sistem Informasi Penggajian (*Payroll System*)
+### 2. Sistem Informasi Penggajian (*Payroll System*)
 Sistem informasi penggajian atau *payroll system* merupakan subsistem dari sistem informasi akuntansi dan sumber daya manusia yang secara spesifik dirancang untuk mengelola dan memproses kompensasi finansial bagi pegawai. Romney dan Steinbart (2018) menjelaskan bahwa sistem penggajian adalah serangkaian aktivitas bisnis dan operasi pemrosesan data terkait yang secara terus-menerus berhubungan dengan manajemen dan kompensasi pegawai secara efektif. Menurut Mulyadi (2016), sistem akuntansi penggajian dan pengupahan dirancang untuk menangani transaksi perhitungan gaji karyawan dan pembayarannya, yang mencakup perhitungan gaji pokok, tunjangan-tunjangan, serta berbagai potongan yang sah.
 
 Komponen-komponen utama dalam sistem penggajian umumnya meliputi gaji pokok (*basic salary*), tunjangan tetap dan tidak tetap (*allowances*), serta potongan-potongan (*deductions*) seperti pajak penghasilan, iuran asuransi kesehatan, maupun potongan pinjaman/koperasi (Hall, 2018). Dalam operasionalnya, sistem informasi penggajian yang terkomputerisasi memegang peranan krusial sebagai bentuk kontrol internal (*internal control*) untuk mencegah kecurangan (*fraud*) maupun kesalahan hitung (*human error*). Sistem yang baik akan memastikan bahwa pegawai dibayar secara tepat waktu, dengan nominal yang akurat, serta memfasilitasi pelaporan keuangan institusi secara transparan dan akuntabel.
@@ -26,7 +26,7 @@ Menurut Sedarmayanti (2017), struktur kompensasi guru dan pegawai yayasan umumny
 ### 4. Notifikasi In-App dan Penjadwalan Tugas (*Task Scheduling*)
 Perkembangan aplikasi berbasis web modern mengharuskan adanya kapabilitas komunikasi yang proaktif kepada penggunanya melalui fitur notifikasi. Menurut Pressman dan Maxim (2020), notifikasi *in-app* merupakan antarmuka interaktif yang dirancang untuk menyampaikan pembaruan status sistem, peringatan, atau tindakan yang memerlukan atensi pengguna tanpa mengharuskan pengguna berpindah dari aplikasi. Pembaruan status secara asinkron (*asynchronous status update*) memungkinkan sistem memberikan informasi *real-time* terkait tahapan proses, misalnya saat data absensi telah selesai direkap, atau saat persetujuan (*approval*) slip gaji membutuhkan otorisasi kepala sekolah.
 
-Selain interaksi langsung, otomasi tugas dalam sistem informasi difasilitasi oleh penjadwalan tugas (*task scheduling*). Flanagan (2020) mengemukakan bahwa proses *cron job* merupakan metode standar dalam lingkungan server untuk mengeksekusi skrip atau program pada interval waktu yang ditentukan secara otomatis. Pada lingkungan Node.js, pustaka `node-cron` sering digunakan untuk mengeksekusi tugas-tugas terjadwal seperti proses rekapitulasi data absensi (cut-off) bulanan, pengiriman pengingat (reminder) otomatis kepada pihak penyetuju, maupun generasi slip gaji massal. Penggunaan *cron jobs* mengurangi intervensi manual yang rentan terhadap kelalaian (Cantelon et al., 2017).
+Selain interaksi langsung, otomasi tugas dalam sistem informasi difasilitasi oleh penjadwalan tugas (*task scheduling*). Flanagan (2020) mengemukakan bahwa proses *cron job* merupakan metode standar dalam lingkungan server untuk mengeksekusi skrip atau program pada interval waktu yang ditentukan secara otomatis. Pada lingkungan Node.js, pustaka `node-cron` sering digunakan untuk mengeksekusi tugas-tugas terjadwal seperti proses rekapitulasi data absensi (cut-off) bulanan, pengiriman pengingat (reminder) otomatis kepada pihak penyetuju, maupun generasi slip gaji massal. Penggunaan *cron jobs* mengurangi intervensi manual yang rentan terhadap kelalaian (Young et al., 2017).
 
 **Berdasarkan penjelasan tersebut, penulis merangkum bahwa notifikasi in-app dan penjadwalan tugas (task scheduling) adalah dua instrumen teknologi yang esensial untuk mengautomasi alur kerja (workflow) sistem. Penjadwalan dengan node-cron memastikan tugas-tugas repetitif seperti proses cut-off bulanan berjalan konsisten tanpa campur tangan staf, sementara notifikasi in-app berfungsi menjembatani komunikasi antar pihak yang terlibat dalam alur persetujuan penggajian, sehingga mempercepat proses birokrasi internal.**
 
@@ -38,7 +38,7 @@ Dalam arsitektur modern, pertukaran data antara klien (SPA) dan *server* umumnya
 **Berdasarkan tinjauan konsep web dan API, penulis menyimpulkan bahwa kombinasi antara antarmuka berbasis Single-Page Application (SPA) dan layanan backend berarsitektur RESTful API merupakan standar emas (gold standard) pengembangan aplikasi modern. Sifat stateless dan penggunaan format pertukaran data JSON menjamin aplikasi penggajian menjadi lebih ringan, responsif, terukur (scalable), dan mudah dipelihara (maintainable) di kemudian hari.**
 
 ### 6. Node.js, Express, dan TypeScript
-Pemrosesan *backend* dalam pengembangan aplikasi web dapat mengimplementasikan teknologi Node.js. Node.js adalah lingkungan eksekusi (*runtime*) JavaScript yang dibangun di atas mesin V8 milik Google Chrome. Menurut Tilkov dan Vinoski (2017), Node.js menggunakan arsitektur *event-driven* dan *non-blocking I/O*, yang menjadikannya sangat ringan dan efisien untuk menangani aplikasi padat data dengan konkurensi tinggi, seperti sistem informasi penggajian yang harus memproses banyak rekapitulasi secara serempak. Untuk menyederhanakan pembuatan server dan API, framework Express.js lazim digunakan. Mardan (2018) menyatakan bahwa Express adalah kerangka kerja web minimalis untuk Node.js yang menyediakan struktur *middleware* yang tangguh untuk menangani *routing*, HTTP *requests*, dan manajemen keamanan.
+Pemrosesan *backend* dalam pengembangan aplikasi web dapat mengimplementasikan teknologi Node.js. Node.js adalah lingkungan eksekusi (*runtime*) JavaScript yang dibangun di atas mesin V8 milik Google Chrome. Menurut Young dkk. (2017), Node.js menggunakan arsitektur *event-driven* dan *non-blocking I/O*, yang menjadikannya sangat ringan dan efisien untuk menangani aplikasi padat data dengan konkurensi tinggi, seperti sistem informasi penggajian yang harus memproses banyak rekapitulasi secara serempak. Untuk menyederhanakan pembuatan server dan API, framework Express.js lazim digunakan. Mardan (2018) menyatakan bahwa Express adalah kerangka kerja web minimalis untuk Node.js yang menyediakan struktur *middleware* yang tangguh untuk menangani *routing*, HTTP *requests*, dan manajemen keamanan.
 
 Di sisi bahasa pemrograman, penggunaan JavaScript murni memiliki risiko terkait tipe data, terutama pada aplikasi finansial. Oleh karena itu, TypeScript hadir sebagai superset dari JavaScript yang menambahkan *static typing* opsional (Bierman et al., 2018). TypeScript mendeteksi kesalahan tipe pada saat kompilasi (*compile-time*) alih-alih saat aplikasi berjalan (*run-time*), yang sangat krusial dalam menjaga integritas sistem keuangan. Dengan TypeScript, variabel gaji, tunjangan, dan kalkulasi jam kerja akan dideklarasikan secara ketat sebagai tipe data numerik yang mencegah kesalahan operasi matematika dasar.
 
@@ -73,6 +73,8 @@ Beberapa diagram UML utama yang krusial dalam siklus desain perangkat lunak meli
 Pengujian (*testing*) adalah tahapan verifikasi dan validasi kritis dalam *Software Development Life Cycle* (SDLC) untuk menjamin perangkat lunak bebas dari kecacatan fungsional (bug) dan sesuai dengan spesifikasi kebutuhan klien. Salah satu pendekatan utama dalam pengujian adalah metode *Black Box Testing*. Menurut Nidhra dan Dondeti (2018), *Black Box Testing* merupakan pengujian yang berfokus pada spesifikasi fungsional tanpa memedulikan struktur logika internal kode. Penguji bertindak seolah-olah sistem adalah "kotak hitam" dan hanya memperhatikan *input* yang diberikan dan mengevaluasi *output* yang dihasilkan.
 
 Dua teknik dominan dalam metodologi ini adalah *Equivalence Partitioning* dan *Boundary Value Analysis*. *Equivalence Partitioning* membagi domain *input* sistem menjadi kelas-kelas data ekuivalen (valid dan tidak valid) untuk meminimalisasi jumlah skenario tes (Mathur, 2021). Sementara *Boundary Value Analysis* berfokus pada pengujian nilai di batas-batas area input, karena kesalahan perangkat lunak cenderung lebih sering terjadi pada nilai ambang batas tersebut (Pressman & Maxim, 2020). Pengujian ini berujung pada penilaian terhadap kriteria penerimaan sistem (*System Acceptance Criteria*) yang menjadi patokan kelayakan aplikasi untuk dideploy di lingkungan produksi.
+
+**Berdasarkan tinjauan para ahli di atas, penulis menyimpulkan bahwa Black Box Testing sesuai digunakan untuk memverifikasi sistem informasi penggajian dari sudut pandang pengguna, karena pengujian hanya menilai kesesuaian masukan dan keluaran terhadap kebutuhan fungsional tanpa bergantung pada struktur kode. Penerapan teknik Equivalence Partitioning dan Boundary Value Analysis membantu penulis menyusun skenario uji yang ringkas namun tetap mencakup data valid, data tidak valid, serta nilai ambang batas seperti jam mengajar dan potongan gaji.**
 
 
 ### 11. Pengujian Otomasi Berbasis White Box Testing dan Jest
@@ -111,8 +113,6 @@ Penelitian Tugas Akhir (A-TA) ini menawarkan nilai orisinalitas yang menjembatan
 Banks, A., & Porcello, E. (2020). *Learning React: Modern Patterns for Developing React Apps* (2nd ed.). O'Reilly Media.
 
 Bierman, G., Abadi, M., & Torgersen, M. (2018). *Understanding TypeScript*. ECOOP 2018 – Object-Oriented Programming. Springer.
-
-Cantelon, M., Harter, M., Holowaychuk, T., & Rajandram, N. (2017). *Node.js in Action* (2nd ed.). Manning Publications.
 
 Chodorow, K. (2020). *Relational Database Design and Implementation: Queries and Performance Tuning*. O'Reilly.
 
@@ -174,10 +174,10 @@ Stair, R., & Reynolds, G. (2018). *Principles of Information Systems* (13th ed.)
 
 Susanto, A. (2019). *Sistem Informasi Manajemen: Konsep dan Pengembangannya*. Lingga Jaya.
 
-Tilkov, S., & Vinoski, S. (2017). Node.js: Using JavaScript to Build High-Performance Network Programs. *IEEE Internet Computing*, 14(6), 80-83.
-
 Vercel. (2023). *Next.js Documentation*. Vercel Inc. Diakses dari https://nextjs.org/docs
 
 Wibowo, A., & Santoso, B. (2020). Perancangan Sistem Informasi Penggajian Guru dan Staf Menggunakan Metode Waterfall pada Yayasan Pendidikan Bina Insani. *Jurnal Sistem Informasi*, 9(2), 125-135.
 
 Wieruch, R. (2022). *The Road to React: Your journey to master plain yet pragmatic React.js*. Leanpub.
+
+Young, A., Meck, B., Cantelon, M., Oxley, T., Harter, M., Holowaychuk, T. J., & Rajlich, N. (2017). *Node.js in Action* (2nd ed.). Manning Publications.

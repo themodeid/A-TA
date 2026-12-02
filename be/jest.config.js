@@ -6,6 +6,6 @@ module.exports = {
   moduleFileExtensions: ["ts", "js", "json", "node"],
   verbose: true,
   transform: {
-    "^.+\\.tsx?$": ["ts-jest", { tsconfig: "tsconfig.json" }],
+    "^.+\\.tsx?$": ["ts-jest", { tsconfig: "tsconfig.json", diagnostics: { ignoreCodes: [151002] } }],
   },
 };
